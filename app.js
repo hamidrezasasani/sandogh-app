@@ -237,8 +237,13 @@ async function loadAdminDashboard() {
 async function loadPending() {
   const res = await callAPI('getPendingTransactions', {});
   if (!res.success) return;
-  const html = res.data.map(t => `
-    <div class="p-4">
+  // آیتم‌های در صف همگام‌سازی محلی را هم اضافه کن
+  const queue = await idbGetAll('syncQueue');
+  const localPending = queue.filter(q => q.action === 'confirmTransaction' || q.action === 'rejectTransaction');
+  const localIds = localPending.map(q => q.payload.transId);
+  const serverData = res.data.filter(t => !localIds.includes(t.id));
+  const html = serverData.map(t => `
+    <div class="p-4" id="pending-${t.id}">
       <div class="flex justify-between items-start">
         <div>
           <p class="font-medium">${t.type} - ${Number(t.amount).toLocaleString('fa-IR')} تومان</p>
@@ -246,13 +251,55 @@ async function loadPending() {
           <p class="text-xs text-slate-400 mt-1">عضو: ${t.memberId}</p>
         </div>
         <div class="flex gap-2">
-          <button onclick="confirmTrans('${t.id}')" class="bg-green-600 text-white text-xs px-3 py-1.5 rounded-lg">تأیید</button>
-          <button onclick="rejectTrans('${t.id}')" class="bg-red-600 text-white text-xs px-3 py-1.5 rounded-lg">رد</button>
+          <button onclick="confirmTrans('${t.id}', this)" class="bg-green-600 text-white text-xs px-3 py-1.5 rounded-lg">تأیید</button>
+          <button onclick="rejectTrans('${t.id}', this)" class="bg-red-600 text-white text-xs px-3 py-1.5 rounded-lg">رد</button>
         </div>
       </div>
       ${t.receiptUrl ? `<a href="${t.receiptUrl}" target="_blank" class="text-blue-600 text-xs mt-2 inline-block">مشاهده رسید</a>` : ''}
     </div>`).join('');
   document.getElementById('pendingList').innerHTML = html || '<p class="p-4 text-slate-500 text-sm">موردی در انتظار نیست</p>';
+}
+
+async function confirmTrans(transId, btn) {
+  if (!confirm('آیا از تأیید این تراکنش مطمئن هستید؟')) return;
+  if (btn) { btn.disabled = true; btn.textContent = '...'; }
+  const payload = { transId, adminId: currentUser.id };
+  // به‌روزرسانی فوری UI
+  const row = document.getElementById('pending-' + transId);
+  if (row) row.classList.add('pending-sync');
+  if (navigator.onLine) {
+    const res = await callAPI('confirmTransaction', payload);
+    if (res.success) {
+      alert(res.message);
+      loadPending(); loadAdminDashboard();
+    } else {
+      alert(res.message);
+      if (btn) { btn.disabled = false; btn.textContent = 'تأیید'; }
+      if (row) row.classList.remove('pending-sync');
+    }
+  } else {
+    await enqueueSync('confirmTransaction', payload, transId);
+    alert('⏳ آفلاین - در صف همگام‌سازی قرار گرفت');
+    loadPending();
+  }
+}
+
+async function rejectTrans(transId, btn) {
+  const reason = prompt('دلیل رد تراکنش را بنویسید:');
+  if (reason === null) return;
+  if (btn) { btn.disabled = true; btn.textContent = '...'; }
+  const payload = { transId, adminId: currentUser.id, reason };
+  const row = document.getElementById('pending-' + transId);
+  if (row) row.classList.add('pending-sync');
+  if (navigator.onLine) {
+    const res = await callAPI('rejectTransaction', payload);
+    alert(res.message);
+    loadPending();
+  } else {
+    await enqueueSync('rejectTransaction', payload, transId);
+    alert('⏳ آفلاین - در صف همگام‌سازی قرار گرفت');
+    loadPending();
+  }
 }
 
 async function confirmTrans(transId) {
@@ -280,15 +327,43 @@ async function loadMembers() {
         <p class="font-medium">${m.fullName} <span class="text-xs text-slate-400">(${m.username})</span></p>
         <p class="text-xs text-slate-500">${m.role} | سهم ماهانه: ${Number(m.monthlyContribution).toLocaleString('fa-IR')}</p>
       </div>
-      <span class="text-xs px-2 py-1 rounded ${m.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${m.isActive ? 'فعال' : 'غیرفعال'}</span>
+      <div class="flex gap-2 items-center">
+        <span class="text-xs px-2 py-1 rounded ${m.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${m.isActive ? 'فعال' : 'غیرفعال'}</span>
+        <button onclick="showEditMember('${m.id}')" class="text-xs bg-amber-100 text-amber-700 px-2 py-1 rounded-lg">ویرایش</button>
+        <button onclick="deleteMemberUI('${m.id}')" class="text-xs bg-red-100 text-red-700 px-2 py-1 rounded-lg">حذف</button>
+      </div>
     </div>`).join('');
   document.getElementById('membersList').innerHTML = html || '<p class="p-4 text-slate-500">عضوی یافت نشد</p>';
+}
+
+function showEditMember(memberId) {
+  const m = membersCache.find(x => x.id === memberId);
+  if (!m) return;
+  document.getElementById('mUsername').value = m.username;
+  document.getElementById('mUsername').disabled = true;
+  document.getElementById('mPassword').value = '';
+  document.getElementById('mPassword').placeholder = 'برای تغییر رمز وارد کنید (اختیاری)';
+  document.getElementById('mFullName').value = m.fullName;
+  document.getElementById('mRole').value = m.role;
+  document.getElementById('mContribution').value = m.monthlyContribution;
+  document.getElementById('mPhone').value = m.phone || '';
+  document.getElementById('memberModal').dataset.editId = memberId;
+  document.querySelector('#memberModal h2').textContent = 'ویرایش عضو';
+  document.getElementById('memberModal').classList.remove('hidden');
+}
+
+async function deleteMemberUI(memberId) {
+  if (!confirm('آیا از حذف این عضو مطمئن هستید؟')) return;
+  const res = await callAPI('deleteMember', { memberId });
+  alert(res.message);
+  if (res.success) loadMembers();
 }
 
 function showMemberForm() { document.getElementById('memberModal').classList.remove('hidden'); }
 function hideMemberForm() { document.getElementById('memberModal').classList.add('hidden'); }
 
 async function createMember() {
+  const editId = document.getElementById('memberModal').dataset.editId;
   const data = {
     username: document.getElementById('mUsername').value.trim(),
     password: document.getElementById('mPassword').value,
@@ -297,10 +372,33 @@ async function createMember() {
     monthlyContribution: Number(document.getElementById('mContribution').value) || 0,
     phone: document.getElementById('mPhone').value.trim()
   };
-  if (!data.username || !data.password || !data.fullName) { alert('نام کاربری، رمز و نام کامل الزامی است'); return; }
-  const res = await callAPI('createMember', data);
-  alert(res.message);
-  if (res.success) { hideMemberForm(); loadMembers(); }
+  if (!data.fullName) { alert('نام کامل الزامی است'); return; }
+  if (editId) {
+    if (!data.password) delete data.password;
+    delete data.username;
+    const res = await callAPI('updateMember', { memberId: editId, data });
+    alert(res.message);
+    if (res.success) { hideMemberForm(); loadMembers(); }
+  } else {
+    if (!data.username || !data.password) { alert('نام کاربری و رمز الزامی است'); return; }
+    const res = await callAPI('createMember', data);
+    alert(res.message);
+    if (res.success) { hideMemberForm(); loadMembers(); }
+  }
+}
+
+function showMemberForm() {
+  document.getElementById('mUsername').disabled = false;
+  document.getElementById('mUsername').value = '';
+  document.getElementById('mPassword').value = '';
+  document.getElementById('mPassword').placeholder = 'رمز عبور';
+  document.getElementById('mFullName').value = '';
+  document.getElementById('mRole').value = 'Member';
+  document.getElementById('mContribution').value = '';
+  document.getElementById('mPhone').value = '';
+  delete document.getElementById('memberModal').dataset.editId;
+  document.querySelector('#memberModal h2').textContent = 'عضو جدید';
+  document.getElementById('memberModal').classList.remove('hidden');
 }
 
 // ====================== صندوق‌ها ======================
