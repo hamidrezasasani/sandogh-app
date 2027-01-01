@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1e3a5f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>مدیریت صندوق گروهی</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
+</head>
+<body class="min-h-screen">
+
+  <!-- ====================== صفحه ورود ====================== -->
+  <div id="loginPage" class="page active min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-lg w-full max-w-md p-8">
+      <div class="text-center mb-8">
+        <h1 class="text-2xl font-bold text-slate-800">مدیریت صندوق گروهی</h1>
+        <p class="text-slate-500 mt-2 text-sm">ورود به پنل</p>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">نام کاربری</label>
+          <input id="username" type="text" class="w-full border border-slate-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="نام کاربری">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">رمز عبور</label>
+          <input id="password" type="password" class="w-full border border-slate-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="رمز عبور">
+        </div>
+        <button onclick="handleLogin()" id="loginBtn" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-medium py-3 rounded-lg transition flex items-center justify-center gap-2">
+          <span>ورود</span>
+          <div id="loginLoading" class="loading hidden"></div>
+        </button>
+        <p id="loginError" class="text-red-600 text-sm text-center hidden"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================== پنل مدیر ====================== -->
+  <div id="adminPage" class="page">
+    <div class="bg-blue-800 text-white p-4 sticky top-0 z-20 shadow">
+      <div class="flex justify-between items-center max-w-5xl mx-auto">
+        <div>
+          <h1 class="font-bold text-lg">پنل مدیر</h1>
+          <p id="adminName" class="text-sm text-blue-200"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="syncBadge" class="sync-badge online">✅ همگام</span>
+          <button onclick="logout()" class="text-sm bg-blue-700 px-3 py-1.5 rounded-lg">خروج</button>
+        </div>
+      </div>
+      <div class="max-w-5xl mx-auto mt-3 flex gap-1 overflow-x-auto pb-1">
+        <button onclick="showAdminTab('tabDashboard', event)" class="tab-btn active text-xs px-3 py-1.5 rounded-lg bg-blue-700 text-white whitespace-nowrap">داشبورد</button>
+        <button onclick="showAdminTab('tabPending', event)" class="tab-btn text-xs px-3 py-1.5 rounded-lg bg-blue-700 text-white whitespace-nowrap">در انتظار</button>
+        <button onclick="showAdminTab('tabMembers', event)" class="tab-btn text-xs px-3 py-1.5 rounded-lg bg-blue-700 text-white whitespace-nowrap">اعضا</button>
+        <button onclick="showAdminTab('tabFunds', event)" class="tab-btn text-xs px-3 py-1.5 rounded-lg bg-blue-700 text-white whitespace-nowrap">صندوق‌ها</button>
+        <button onclick="showAdminTab('tabLoans', event)" class="tab-btn text-xs px-3 py-1.5 rounded-lg bg-blue-700 text-white whitespace-nowrap">وام‌ها</button>
+        <button onclick="showAdminTab('tabAssets', event)" class="tab-btn text-xs px-3 py-1.5 rounded-lg bg-blue-700 text-white whitespace-nowrap">دارایی‌ها</button>
+        <button onclick="showAdminTab('tabReports', event)" class="tab-btn text-xs px-3 py-1.5 rounded-lg bg-blue-700 text-white whitespace-nowrap">گزارش جامع</button>
+      </div>
+    </div>
+
+    <div class="max-w-5xl mx-auto p-4">
+      <!-- داشبورد -->
+      <div id="tabDashboard" class="tab-content active space-y-6">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="bg-white rounded-xl p-4 shadow-sm">
+            <p class="text-slate-500 text-sm">مانده کل صندوق‌ها</p>
+            <p id="totalBalance" class="text-2xl font-bold text-slate-800 mt-1">۰</p>
+          </div>
+          <div class="bg-white rounded-xl p-4 shadow-sm">
+            <p class="text-slate-500 text-sm">در انتظار تأیید</p>
+            <p id="pendingCount" class="text-2xl font-bold text-amber-600 mt-1">۰</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div class="p-4 border-b font-medium text-slate-700">مانده صندوق‌ها</div>
+          <div id="fundsList" class="divide-y"></div>
+        </div>
+      </div>
+
+      <!-- در انتظار -->
+      <div id="tabPending" class="tab-content space-y-4">
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div class="p-4 border-b font-medium text-slate-700">تراکنش‌های در انتظار تأیید</div>
+          <div id="pendingList" class="divide-y">
+            <p class="p-4 text-slate-500 text-sm">در حال بارگذاری...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- اعضا -->
+      <div id="tabMembers" class="tab-content space-y-4">
+        <button onclick="showMemberForm()" class="bg-blue-700 text-white px-4 py-2 rounded-lg text-sm">+ عضو جدید</button>
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div id="membersList" class="divide-y"></div>
+        </div>
+      </div>
+
+      <!-- صندوق‌ها -->
+      <div id="tabFunds" class="tab-content space-y-4">
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div id="fundsFullList" class="divide-y"></div>
+        </div>
+      </div>
+
+      <!-- وام‌ها -->
+      <div id="tabLoans" class="tab-content space-y-4">
+        <button onclick="showLoanForm()" class="bg-blue-700 text-white px-4 py-2 rounded-lg text-sm">+ وام جدید</button>
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div id="loansList" class="divide-y"></div>
+        </div>
+      </div>
+
+      <!-- دارایی‌ها -->
+      <div id="tabAssets" class="tab-content space-y-4">
+        <div class="flex gap-2">
+          <button onclick="showAssetForm()" class="bg-blue-700 text-white px-4 py-2 rounded-lg text-sm">+ دارایی جدید</button>
+          <button onclick="runDepreciation()" class="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm">محاسبه استهلاک</button>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div id="assetsList" class="divide-y"></div>
+        </div>
+      </div>
+
+      <!-- گزارش جامع -->
+      <div id="tabReports" class="tab-content space-y-4">
+        <div id="reportSummary" class="grid grid-cols-2 gap-4"></div>
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div class="p-4 border-b font-medium text-slate-700">Drill-down عضو</div>
+          <div class="p-4">
+            <select id="drillMember" class="w-full border rounded-lg px-3 py-2.5 mb-3"></select>
+            <button onclick="loadDrillDown()" class="bg-blue-700 text-white px-4 py-2 rounded-lg text-sm">نمایش جزئیات</button>
+          </div>
+          <div id="drillDownResult" class="p-4 border-t"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================== پنل عضو ====================== -->
+  <div id="memberPage" class="page">
+    <div class="bg-emerald-700 text-white p-4 sticky top-0 z-20 shadow">
+      <div class="flex justify-between items-center max-w-lg mx-auto">
+        <div>
+          <h1 class="font-bold text-lg">پنل عضو</h1>
+          <p id="memberName" class="text-sm text-emerald-200"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="syncBadgeMember" class="sync-badge online">✅ همگام</span>
+          <button onclick="logout()" class="text-sm bg-emerald-600 px-3 py-1.5 rounded-lg">خروج</button>
+        </div>
+      </div>
+      <div class="max-w-lg mx-auto mt-3 flex gap-1 overflow-x-auto pb-1">
+        <button onclick="showMemberTab('mtabDashboard', event)" class="tab-btn-member active text-xs px-3 py-1.5 rounded-lg bg-emerald-600 text-white whitespace-nowrap">داشبورد</button>
+        <button onclick="showMemberTab('mtabPay', event)" class="tab-btn-member text-xs px-3 py-1.5 rounded-lg bg-emerald-600 text-white whitespace-nowrap">پرداخت ترکیبی</button>
+        <button onclick="showMemberTab('mtabDebts', event)" class="tab-btn-member text-xs px-3 py-1.5 rounded-lg bg-emerald-600 text-white whitespace-nowrap">بدهی‌ها</button>
+        <button onclick="showMemberTab('mtabLoans', event)" class="tab-btn-member text-xs px-3 py-1.5 rounded-lg bg-emerald-600 text-white whitespace-nowrap">وام‌ها</button>
+      </div>
+    </div>
+
+    <div class="max-w-lg mx-auto p-4">
+      <!-- داشبورد عضو -->
+      <div id="mtabDashboard" class="tab-content active space-y-4">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="bg-white rounded-xl p-4 shadow-sm">
+            <p class="text-slate-500 text-sm">مجموع پرداخت‌ها</p>
+            <p id="memberTotalPaid" class="text-xl font-bold text-slate-800 mt-1">۰</p>
+          </div>
+          <div class="bg-white rounded-xl p-4 shadow-sm">
+            <p class="text-slate-500 text-sm">در انتظار تأیید</p>
+            <p id="memberPending" class="text-xl font-bold text-amber-600 mt-1">۰</p>
+          </div>
+        </div>
+        <div id="monthStatusCard" class="bg-white rounded-xl p-4 shadow-sm">
+          <p class="text-slate-500 text-sm">وضعیت پرداخت ماه جاری</p>
+          <p id="monthStatusText" class="text-lg font-bold mt-1">—</p>
+          <p id="monthStatusDetail" class="text-xs text-slate-500 mt-1"></p>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div class="p-4 border-b font-medium text-slate-700">آخرین تراکنش‌ها</div>
+          <div id="memberTransactions" class="divide-y">
+            <p class="p-4 text-slate-500 text-sm">در حال بارگذاری...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- پرداخت ترکیبی -->
+      <div id="mtabPay" class="tab-content space-y-4">
+        <div class="bg-white rounded-xl p-4 shadow-sm space-y-3">
+          <div>
+            <label class="block text-sm font-medium mb-1">صندوق</label>
+            <select id="hyFund" class="w-full border rounded-lg px-3 py-2.5"></select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">توضیحات (اختیاری)</label>
+            <input id="hyDesc" type="text" class="w-full border rounded-lg px-3 py-2.5">
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">عکس رسید</label>
+            <input id="hyReceipt" type="file" accept="image/*" class="w-full text-sm">
+          </div>
+        </div>
+        <div class="bg-white rounded-xl p-4 shadow-sm space-y-3">
+          <div class="flex justify-between items-center">
+            <p class="font-medium text-slate-700">تخصیص‌ها</p>
+            <button onclick="addAllocationRow()" class="bg-emerald-600 text-white text-xs px-3 py-1.5 rounded-lg">+ ردیف</button>
+          </div>
+          <div id="allocationsList" class="space-y-2"></div>
+          <div class="border-t pt-3 flex justify-between items-center">
+            <span class="text-sm text-slate-600">جمع کل:</span>
+            <span id="hyTotal" class="font-bold text-lg">۰</span>
+          </div>
+          <button onclick="submitHybrid()" id="hySubmitBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-3 rounded-lg flex items-center justify-center gap-2">
+            <span>ثبت پرداخت ترکیبی</span>
+            <div id="hyLoading" class="loading hidden"></div>
+          </button>
+          <p id="hyMessage" class="text-sm text-center hidden"></p>
+        </div>
+      </div>
+
+      <!-- بدهی‌ها -->
+      <div id="mtabDebts" class="tab-content space-y-4">
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div class="p-4 border-b font-medium text-slate-700">بدهی‌های من</div>
+          <div id="memberDebtsList" class="divide-y">
+            <p class="p-4 text-slate-500 text-sm">در حال بارگذاری...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- وام‌ها -->
+      <div id="mtabLoans" class="tab-content space-y-4">
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div class="p-4 border-b font-medium text-slate-700">وام‌های من</div>
+          <div id="memberLoansList" class="divide-y">
+            <p class="p-4 text-slate-500 text-sm">در حال بارگذاری...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================== مودال‌ها ====================== -->
+  <div id="memberModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+      <div class="p-4 border-b flex justify-between items-center sticky top-0 bg-white">
+        <h2 class="font-bold text-lg">عضو جدید</h2>
+        <button onclick="hideMemberForm()" class="text-slate-500 text-2xl leading-none">&times;</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <input id="mUsername" placeholder="نام کاربری" class="w-full border rounded-lg px-3 py-2.5">
+        <input id="mPassword" placeholder="رمز عبور" class="w-full border rounded-lg px-3 py-2.5">
+        <input id="mFullName" placeholder="نام کامل" class="w-full border rounded-lg px-3 py-2.5">
+        <select id="mRole" class="w-full border rounded-lg px-3 py-2.5">
+          <option value="Member">عضو</option>
+          <option value="Admin">مدیر</option>
+        </select>
+        <input id="mContribution" type="number" placeholder="سهم ماهانه" class="w-full border rounded-lg px-3 py-2.5">
+        <input id="mPhone" placeholder="تلفن" class="w-full border rounded-lg px-3 py-2.5">
+        <button onclick="createMember()" class="w-full bg-blue-700 text-white py-2.5 rounded-lg">ثبت</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="loanModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+      <div class="p-4 border-b flex justify-between items-center sticky top-0 bg-white">
+        <h2 class="font-bold text-lg">وام جدید</h2>
+        <button onclick="hideLoanForm()" class="text-slate-500 text-2xl leading-none">&times;</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <select id="lMember" class="w-full border rounded-lg px-3 py-2.5"></select>
+        <select id="lFund" class="w-full border rounded-lg px-3 py-2.5"></select>
+        <input id="lPrincipal" type="number" placeholder="مبلغ اصل وام" class="w-full border rounded-lg px-3 py-2.5">
+        <input id="lRate" type="number" placeholder="نرخ سود (%)" class="w-full border rounded-lg px-3 py-2.5">
+        <input id="lCount" type="number" placeholder="تعداد اقساط" class="w-full border rounded-lg px-3 py-2.5">
+        <input id="lStart" type="date" class="w-full border rounded-lg px-3 py-2.5">
+        <button onclick="issueLoan()" class="w-full bg-blue-700 text-white py-2.5 rounded-lg">ثبت وام</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="assetModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+      <div class="p-4 border-b flex justify-between items-center sticky top-0 bg-white">
+        <h2 class="font-bold text-lg">دارایی جدید</h2>
+        <button onclick="hideAssetForm()" class="text-slate-500 text-2xl leading-none">&times;</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <input id="aName" placeholder="نام کالا" class="w-full border rounded-lg px-3 py-2.5">
+        <input id="aCost" type="number" placeholder="هزینه کل" class="w-full border rounded-lg px-3 py-2.5">
+        <select id="aBuyer" class="w-full border rounded-lg px-3 py-2.5"></select>
+        <select id="aFund" class="w-full border rounded-lg px-3 py-2.5"></select>
+        <select id="aTreatment" class="w-full border rounded-lg px-3 py-2.5">
+          <option value="Group_Expense">هزینه گروه (از صندوق کم شود)</option>
+          <option value="Member_Debt">بدهی عضو</option>
+        </select>
+        <input id="aMonths" type="number" placeholder="دوره استهلاک (ماه)" class="w-full border rounded-lg px-3 py-2.5">
+        <button onclick="addAsset()" class="w-full bg-blue-700 text-white py-2.5 rounded-lg">ثبت</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
