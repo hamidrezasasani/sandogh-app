@@ -14,7 +14,6 @@
 </head>
 <body class="min-h-screen">
 
-  <!-- ====================== صفحه ورود ====================== -->
   <div id="loginPage" class="page active min-h-screen flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-lg w-full max-w-md p-8">
       <div class="text-center mb-8">
@@ -39,7 +38,6 @@
     </div>
   </div>
 
-  <!-- ====================== پنل مدیر ====================== -->
   <div id="adminPage" class="page">
     <div class="bg-blue-800 text-white p-4 sticky top-0 z-20 shadow">
       <div class="flex justify-between items-center max-w-5xl mx-auto">
@@ -64,17 +62,10 @@
     </div>
 
     <div class="max-w-5xl mx-auto p-4">
-      <!-- داشبورد -->
       <div id="tabDashboard" class="tab-content active space-y-6">
         <div class="grid grid-cols-2 gap-4">
-          <div class="bg-white rounded-xl p-4 shadow-sm">
-            <p class="text-slate-500 text-sm">مانده کل صندوق‌ها</p>
-            <p id="totalBalance" class="text-2xl font-bold text-slate-800 mt-1">۰</p>
-          </div>
-          <div class="bg-white rounded-xl p-4 shadow-sm">
-            <p class="text-slate-500 text-sm">در انتظار تأیید</p>
-            <p id="pendingCount" class="text-2xl font-bold text-amber-600 mt-1">۰</p>
-          </div>
+          <div class="bg-white rounded-xl p-4 shadow-sm"><p class="text-slate-500 text-sm">مانده کل صندوق‌ها</p><p id="totalBalance" class="text-2xl font-bold text-slate-800 mt-1">۰</p></div>
+          <div class="bg-white rounded-xl p-4 shadow-sm"><p class="text-slate-500 text-sm">در انتظار تأیید</p><p id="pendingCount" class="text-2xl font-bold text-amber-600 mt-1">۰</p></div>
         </div>
         <div class="bg-white rounded-xl shadow-sm overflow-hidden">
           <div class="p-4 border-b font-medium text-slate-700">مانده صندوق‌ها</div>
@@ -82,32 +73,29 @@
         </div>
       </div>
 
-      <!-- در انتظار -->
       <div id="tabPending" class="tab-content space-y-4">
         <div class="bg-white rounded-xl shadow-sm overflow-hidden">
           <div class="p-4 border-b font-medium text-slate-700">تراکنش‌های در انتظار تأیید</div>
-          <div id="pendingList" class="divide-y">
-            <p class="p-4 text-slate-500 text-sm">در حال بارگذاری...</p>
-          </div>
+          <div id="pendingList" class="divide-y"><p class="p-4 text-slate-500 text-sm">در حال بارگذاری...</p></div>
         </div>
       </div>
 
-      <!-- اعضا -->
       <div id="tabMembers" class="tab-content space-y-4">
-        <button onclick="showMemberForm()" class="bg-blue-700 text-white px-4 py-2 rounded-lg text-sm">+ عضو جدید</button>
+        <div class="flex gap-2">
+          <button onclick="showMemberForm()" class="bg-blue-700 text-white px-4 py-2 rounded-lg text-sm">+ عضو جدید</button>
+          <button onclick="registerYearlyDebts()" class="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm">ثبت بدهی سال جاری</button>
+        </div>
         <div class="bg-white rounded-xl shadow-sm overflow-hidden">
           <div id="membersList" class="divide-y"></div>
         </div>
       </div>
 
-      <!-- صندوق‌ها -->
       <div id="tabFunds" class="tab-content space-y-4">
         <div class="bg-white rounded-xl shadow-sm overflow-hidden">
           <div id="fundsFullList" class="divide-y"></div>
         </div>
       </div>
 
-      <!-- وام‌ها -->
       <div id="tabLoans" class="tab-content space-y-4">
         <button onclick="showLoanForm()" class="bg-blue-700 text-white px-4 py-2 rounded-lg text-sm">+ وام جدید</button>
         <div class="bg-white rounded-xl shadow-sm overflow-hidden">
@@ -115,7 +103,6 @@
         </div>
       </div>
 
-      <!-- دارایی‌ها -->
       <div id="tabAssets" class="tab-content space-y-4">
         <div class="flex gap-2">
           <button onclick="showAssetForm()" class="bg-blue-700 text-white px-4 py-2 rounded-lg text-sm">+ دارایی جدید</button>
@@ -126,7 +113,6 @@
         </div>
       </div>
 
-      <!-- گزارش جامع -->
       <div id="tabReports" class="tab-content space-y-4">
         <div id="reportSummary" class="grid grid-cols-2 gap-4"></div>
         <div class="bg-white rounded-xl shadow-sm overflow-hidden">
@@ -141,7 +127,6 @@
     </div>
   </div>
 
-  <!-- ====================== پنل عضو ====================== -->
   <div id="memberPage" class="page">
     <div class="bg-emerald-700 text-white p-4 sticky top-0 z-20 shadow">
       <div class="flex justify-between items-center max-w-lg mx-auto">
@@ -163,17 +148,10 @@
     </div>
 
     <div class="max-w-lg mx-auto p-4">
-      <!-- داشبورد عضو -->
       <div id="mtabDashboard" class="tab-content active space-y-4">
         <div class="grid grid-cols-2 gap-4">
-          <div class="bg-white rounded-xl p-4 shadow-sm">
-            <p class="text-slate-500 text-sm">مجموع پرداخت‌ها</p>
-            <p id="memberTotalPaid" class="text-xl font-bold text-slate-800 mt-1">۰</p>
-          </div>
-          <div class="bg-white rounded-xl p-4 shadow-sm">
-            <p class="text-slate-500 text-sm">در انتظار تأیید</p>
-            <p id="memberPending" class="text-xl font-bold text-amber-600 mt-1">۰</p>
-          </div>
+          <div class="bg-white rounded-xl p-4 shadow-sm"><p class="text-slate-500 text-sm">مجموع پرداخت‌ها</p><p id="memberTotalPaid" class="text-xl font-bold text-slate-800 mt-1">۰</p></div>
+          <div class="bg-white rounded-xl p-4 shadow-sm"><p class="text-slate-500 text-sm">در انتظار تأیید</p><p id="memberPending" class="text-xl font-bold text-amber-600 mt-1">۰</p></div>
         </div>
         <div id="monthStatusCard" class="bg-white rounded-xl p-4 shadow-sm">
           <p class="text-slate-500 text-sm">وضعیت پرداخت ماه جاری</p>
@@ -182,18 +160,19 @@
         </div>
         <div class="bg-white rounded-xl shadow-sm overflow-hidden">
           <div class="p-4 border-b font-medium text-slate-700">آخرین تراکنش‌ها</div>
-          <div id="memberTransactions" class="divide-y">
-            <p class="p-4 text-slate-500 text-sm">در حال بارگذاری...</p>
-          </div>
+          <div id="memberTransactions" class="divide-y"><p class="p-4 text-slate-500 text-sm">در حال بارگذاری...</p></div>
         </div>
       </div>
 
-      <!-- پرداخت ترکیبی -->
       <div id="mtabPay" class="tab-content space-y-4">
         <div class="bg-white rounded-xl p-4 shadow-sm space-y-3">
           <div>
-            <label class="block text-sm font-medium mb-1">صندوق</label>
-            <select id="hyFund" class="w-full border rounded-lg px-3 py-2.5"></select>
+            <label class="block text-sm font-medium mb-1">مبلغ کل (تومان)</label>
+            <input id="hyTotalAmount" type="number" class="w-full border rounded-lg px-3 py-2.5" placeholder="مثلاً 1500000" oninput="updateHybridTotal()">
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">تاریخ پرداخت</label>
+            <input id="hyDate" type="date" class="w-full border rounded-lg px-3 py-2.5">
           </div>
           <div>
             <label class="block text-sm font-medium mb-1">توضیحات (اختیاری)</label>
@@ -211,7 +190,7 @@
           </div>
           <div id="allocationsList" class="space-y-2"></div>
           <div class="border-t pt-3 flex justify-between items-center">
-            <span class="text-sm text-slate-600">جمع کل:</span>
+            <span class="text-sm text-slate-600">جمع تخصیص‌ها:</span>
             <span id="hyTotal" class="font-bold text-lg">۰</span>
           </div>
           <button onclick="submitHybrid()" id="hySubmitBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-3 rounded-lg flex items-center justify-center gap-2">
@@ -222,29 +201,22 @@
         </div>
       </div>
 
-      <!-- بدهی‌ها -->
       <div id="mtabDebts" class="tab-content space-y-4">
         <div class="bg-white rounded-xl shadow-sm overflow-hidden">
           <div class="p-4 border-b font-medium text-slate-700">بدهی‌های من</div>
-          <div id="memberDebtsList" class="divide-y">
-            <p class="p-4 text-slate-500 text-sm">در حال بارگذاری...</p>
-          </div>
+          <div id="memberDebtsList" class="divide-y"><p class="p-4 text-slate-500 text-sm">در حال بارگذاری...</p></div>
         </div>
       </div>
 
-      <!-- وام‌ها -->
       <div id="mtabLoans" class="tab-content space-y-4">
         <div class="bg-white rounded-xl shadow-sm overflow-hidden">
           <div class="p-4 border-b font-medium text-slate-700">وام‌های من</div>
-          <div id="memberLoansList" class="divide-y">
-            <p class="p-4 text-slate-500 text-sm">در حال بارگذاری...</p>
-          </div>
+          <div id="memberLoansList" class="divide-y"><p class="p-4 text-slate-500 text-sm">در حال بارگذاری...</p></div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ====================== مودال‌ها ====================== -->
   <div id="memberModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-end sm:items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
       <div class="p-4 border-b flex justify-between items-center sticky top-0 bg-white">
@@ -261,6 +233,11 @@
         </select>
         <input id="mContribution" type="number" placeholder="سهم ماهانه" class="w-full border rounded-lg px-3 py-2.5">
         <input id="mPhone" placeholder="تلفن" class="w-full border rounded-lg px-3 py-2.5">
+        <div>
+          <label class="block text-sm font-medium mb-1">عضویت در صندوق‌ها</label>
+          <div id="mMemberships" class="space-y-1 border rounded-lg p-2 max-h-32 overflow-y-auto"></div>
+          <p class="text-xs text-slate-400 mt-1">اگر هیچ‌کدام انتخاب نشود، عضو همه صندوق‌ها خواهد بود.</p>
+        </div>
         <button onclick="createMember()" class="w-full bg-blue-700 text-white py-2.5 rounded-lg">ثبت</button>
       </div>
     </div>

@@ -11,18 +11,13 @@ function openDB() {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = e => {
       const d = e.target.result;
-      if (!d.objectStoreNames.contains('syncQueue')) {
-        d.createObjectStore('syncQueue', { keyPath: 'id', autoIncrement: true });
-      }
-      if (!d.objectStoreNames.contains('cache')) {
-        d.createObjectStore('cache', { keyPath: 'key' });
-      }
+      if (!d.objectStoreNames.contains('syncQueue')) d.createObjectStore('syncQueue', { keyPath: 'id', autoIncrement: true });
+      if (!d.objectStoreNames.contains('cache')) d.createObjectStore('cache', { keyPath: 'key' });
     };
     req.onsuccess = e => { db = e.target.result; resolve(db); };
     req.onerror = e => reject(e.target.error);
   });
 }
-
 function idbPut(store, data) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(store, 'readwrite');
@@ -31,7 +26,6 @@ function idbPut(store, data) {
     req.onerror = () => reject(req.error);
   });
 }
-
 function idbGetAll(store) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(store, 'readonly');
@@ -40,7 +34,6 @@ function idbGetAll(store) {
     req.onerror = () => reject(req.error);
   });
 }
-
 function idbDelete(store, key) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(store, 'readwrite');
@@ -74,15 +67,10 @@ async function callAPI(action, payload, options = {}) {
 
 // ====================== صف همگام‌سازی ======================
 async function enqueueSync(action, payload, localId) {
-  await idbPut('syncQueue', {
-    action, payload, localId,
-    createdAt: Date.now(),
-    status: 'pending'
-  });
+  await idbPut('syncQueue', { action, payload, localId, createdAt: Date.now(), status: 'pending' });
   updateSyncBadge();
   tryBackgroundSync();
 }
-
 async function processSyncQueue() {
   if (!navigator.onLine) { updateSyncBadge(); return; }
   const queue = await idbGetAll('syncQueue');
@@ -93,27 +81,19 @@ async function processSyncQueue() {
     if (res.success) {
       await idbDelete('syncQueue', item.id);
       await idbPut('cache', { key: 'lastSync_' + item.action, value: { at: Date.now(), result: res } });
-    } else if (res.offline) {
-      break;
-    } else {
-      console.error('Sync failed:', item, res);
-      await idbDelete('syncQueue', item.id);
-    }
+    } else if (res.offline) { break; }
+    else { console.error('Sync failed:', item, res); await idbDelete('syncQueue', item.id); }
   }
   updateSyncBadge();
   if (typeof refreshCurrentTab === 'function') refreshCurrentTab();
 }
-
 function tryBackgroundSync() {
   if ('serviceWorker' in navigator && 'SyncManager' in window) {
     navigator.serviceWorker.ready.then(reg => {
       reg.sync.register('sandogh-sync').catch(() => processSyncQueue());
     });
-  } else {
-    processSyncQueue();
-  }
+  } else { processSyncQueue(); }
 }
-
 function updateSyncBadge(state) {
   const els = [document.getElementById('syncBadge'), document.getElementById('syncBadgeMember')].filter(Boolean);
   if (els.length === 0) return;
@@ -125,16 +105,12 @@ function updateSyncBadge(state) {
     else set('✅ همگام', 'online');
   });
 }
-
 window.addEventListener('online', () => { updateSyncBadge(); processSyncQueue(); });
 window.addEventListener('offline', () => updateSyncBadge());
-
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').then(reg => {
-      navigator.serviceWorker.addEventListener('message', e => {
-        if (e.data.type === 'SYNC_NOW') processSyncQueue();
-      });
+      navigator.serviceWorker.addEventListener('message', e => { if (e.data.type === 'SYNC_NOW') processSyncQueue(); });
     }).catch(err => console.warn('SW registration failed:', err));
   });
 }
@@ -152,10 +128,7 @@ async function handleLogin() {
   const btn = document.getElementById('loginBtn');
   const loading = document.getElementById('loginLoading');
   const error = document.getElementById('loginError');
-  if (!username || !password) {
-    error.textContent = 'نام کاربری و رمز عبور را وارد کنید';
-    error.classList.remove('hidden'); return;
-  }
+  if (!username || !password) { error.textContent = 'نام کاربری و رمز عبور را وارد کنید'; error.classList.remove('hidden'); return; }
   btn.disabled = true; loading.classList.remove('hidden'); error.classList.add('hidden');
   const res = await callAPI('login', { username, password });
   btn.disabled = false; loading.classList.add('hidden');
@@ -165,21 +138,16 @@ async function handleLogin() {
     if (currentUser.role === 'Admin') { showPage('adminPage'); loadAdminDashboard(); }
     else { showPage('memberPage'); loadMemberDashboard(); }
   } else {
-    error.textContent = res.message || 'ورود ناموفق';
-    error.classList.remove('hidden');
+    error.textContent = res.message || 'ورود ناموفق'; error.classList.remove('hidden');
   }
 }
-
 function showPage(pageId) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById(pageId).classList.add('active');
 }
-
 function logout() {
-  currentUser = null;
-  localStorage.removeItem('sandogh_user');
-  document.getElementById('username').value = '';
-  document.getElementById('password').value = '';
+  currentUser = null; localStorage.removeItem('sandogh_user');
+  document.getElementById('username').value = ''; document.getElementById('password').value = '';
   showPage('loginPage');
 }
 
@@ -196,7 +164,6 @@ function showAdminTab(tabId, ev) {
   if (tabId === 'tabAssets') loadAssets();
   if (tabId === 'tabReports') loadConsolidatedReport();
 }
-
 function showMemberTab(tabId, ev) {
   document.querySelectorAll('#memberPage .tab-content').forEach(t => t.classList.remove('active'));
   document.getElementById(tabId).classList.add('active');
@@ -206,7 +173,6 @@ function showMemberTab(tabId, ev) {
   if (tabId === 'mtabDebts') loadMemberDebts();
   if (tabId === 'mtabLoans') loadMemberLoans();
 }
-
 function refreshCurrentTab() {
   if (!currentUser) return;
   if (currentUser.role === 'Admin') {
@@ -237,7 +203,6 @@ async function loadAdminDashboard() {
 async function loadPending() {
   const res = await callAPI('getPendingTransactions', {});
   if (!res.success) return;
-  // آیتم‌های در صف همگام‌سازی محلی را هم اضافه کن
   const queue = await idbGetAll('syncQueue');
   const localPending = queue.filter(q => q.action === 'confirmTransaction' || q.action === 'rejectTransaction');
   const localIds = localPending.map(q => q.payload.transId);
@@ -259,31 +224,21 @@ async function loadPending() {
     </div>`).join('');
   document.getElementById('pendingList').innerHTML = html || '<p class="p-4 text-slate-500 text-sm">موردی در انتظار نیست</p>';
 }
-
 async function confirmTrans(transId, btn) {
   if (!confirm('آیا از تأیید این تراکنش مطمئن هستید؟')) return;
   if (btn) { btn.disabled = true; btn.textContent = '...'; }
   const payload = { transId, adminId: currentUser.id };
-  // به‌روزرسانی فوری UI
   const row = document.getElementById('pending-' + transId);
   if (row) row.classList.add('pending-sync');
   if (navigator.onLine) {
     const res = await callAPI('confirmTransaction', payload);
-    if (res.success) {
-      alert(res.message);
-      loadPending(); loadAdminDashboard();
-    } else {
-      alert(res.message);
-      if (btn) { btn.disabled = false; btn.textContent = 'تأیید'; }
-      if (row) row.classList.remove('pending-sync');
-    }
+    if (res.success) { alert(res.message); loadPending(); loadAdminDashboard(); }
+    else { alert(res.message); if (btn) { btn.disabled = false; btn.textContent = 'تأیید'; } if (row) row.classList.remove('pending-sync'); }
   } else {
     await enqueueSync('confirmTransaction', payload, transId);
-    alert('⏳ آفلاین - در صف همگام‌سازی قرار گرفت');
-    loadPending();
+    alert('⏳ آفلاین - در صف همگام‌سازی قرار گرفت'); loadPending();
   }
 }
-
 async function rejectTrans(transId, btn) {
   const reason = prompt('دلیل رد تراکنش را بنویسید:');
   if (reason === null) return;
@@ -293,27 +248,11 @@ async function rejectTrans(transId, btn) {
   if (row) row.classList.add('pending-sync');
   if (navigator.onLine) {
     const res = await callAPI('rejectTransaction', payload);
-    alert(res.message);
-    loadPending();
+    alert(res.message); loadPending();
   } else {
     await enqueueSync('rejectTransaction', payload, transId);
-    alert('⏳ آفلاین - در صف همگام‌سازی قرار گرفت');
-    loadPending();
+    alert('⏳ آفلاین - در صف همگام‌سازی قرار گرفت'); loadPending();
   }
-}
-
-async function confirmTrans(transId) {
-  if (!confirm('آیا از تأیید این تراکنش مطمئن هستید؟')) return;
-  const res = await callAPI('confirmTransaction', { transId, adminId: currentUser.id });
-  alert(res.message);
-  loadPending(); loadAdminDashboard();
-}
-
-async function rejectTrans(transId) {
-  const reason = prompt('دلیل رد تراکنش را بنویسید:');
-  if (reason === null) return;
-  const res = await callAPI('rejectTransaction', { transId, adminId: currentUser.id, reason });
-  alert(res.message); loadPending();
 }
 
 // ====================== اعضا ======================
@@ -335,8 +274,29 @@ async function loadMembers() {
     </div>`).join('');
   document.getElementById('membersList').innerHTML = html || '<p class="p-4 text-slate-500">عضوی یافت نشد</p>';
 }
-
-function showEditMember(memberId) {
+async function showMemberForm() {
+  document.getElementById('mUsername').disabled = false;
+  document.getElementById('mUsername').value = '';
+  document.getElementById('mPassword').value = '';
+  document.getElementById('mPassword').placeholder = 'رمز عبور';
+  document.getElementById('mFullName').value = '';
+  document.getElementById('mRole').value = 'Member';
+  document.getElementById('mContribution').value = '';
+  document.getElementById('mPhone').value = '';
+  delete document.getElementById('memberModal').dataset.editId;
+  document.querySelector('#memberModal h2').textContent = 'عضو جدید';
+  const fRes = await callAPI('getFunds', {});
+  if (fRes.success) {
+    fundsCache = fRes.data;
+    document.getElementById('mMemberships').innerHTML = fRes.data.map(f => `
+      <label class="flex items-center gap-2 text-sm">
+        <input type="checkbox" class="m-membership" value="${f.id}">
+        <span>${f.name}</span>
+      </label>`).join('');
+  }
+  document.getElementById('memberModal').classList.remove('hidden');
+}
+async function showEditMember(memberId) {
   const m = membersCache.find(x => x.id === memberId);
   if (!m) return;
   document.getElementById('mUsername').value = m.username;
@@ -349,28 +309,30 @@ function showEditMember(memberId) {
   document.getElementById('mPhone').value = m.phone || '';
   document.getElementById('memberModal').dataset.editId = memberId;
   document.querySelector('#memberModal h2').textContent = 'ویرایش عضو';
+  const fRes = await callAPI('getFunds', {});
+  if (fRes.success) {
+    fundsCache = fRes.data;
+    const selected = m.memberships || [];
+    document.getElementById('mMemberships').innerHTML = fRes.data.map(f => `
+      <label class="flex items-center gap-2 text-sm">
+        <input type="checkbox" class="m-membership" value="${f.id}" ${selected.includes(f.id) ? 'checked' : ''}>
+        <span>${f.name}</span>
+      </label>`).join('');
+  }
   document.getElementById('memberModal').classList.remove('hidden');
 }
-
-async function deleteMemberUI(memberId) {
-  if (!confirm('آیا از حذف این عضو مطمئن هستید؟')) return;
-  const res = await callAPI('deleteMember', { memberId });
-  alert(res.message);
-  if (res.success) loadMembers();
-}
-
-function showMemberForm() { document.getElementById('memberModal').classList.remove('hidden'); }
 function hideMemberForm() { document.getElementById('memberModal').classList.add('hidden'); }
-
 async function createMember() {
   const editId = document.getElementById('memberModal').dataset.editId;
+  const memberships = Array.from(document.querySelectorAll('.m-membership:checked')).map(c => c.value);
   const data = {
     username: document.getElementById('mUsername').value.trim(),
     password: document.getElementById('mPassword').value,
     fullName: document.getElementById('mFullName').value.trim(),
     role: document.getElementById('mRole').value,
     monthlyContribution: Number(document.getElementById('mContribution').value) || 0,
-    phone: document.getElementById('mPhone').value.trim()
+    phone: document.getElementById('mPhone').value.trim(),
+    memberships: memberships
   };
   if (!data.fullName) { alert('نام کامل الزامی است'); return; }
   if (editId) {
@@ -386,19 +348,17 @@ async function createMember() {
     if (res.success) { hideMemberForm(); loadMembers(); }
   }
 }
-
-function showMemberForm() {
-  document.getElementById('mUsername').disabled = false;
-  document.getElementById('mUsername').value = '';
-  document.getElementById('mPassword').value = '';
-  document.getElementById('mPassword').placeholder = 'رمز عبور';
-  document.getElementById('mFullName').value = '';
-  document.getElementById('mRole').value = 'Member';
-  document.getElementById('mContribution').value = '';
-  document.getElementById('mPhone').value = '';
-  delete document.getElementById('memberModal').dataset.editId;
-  document.querySelector('#memberModal h2').textContent = 'عضو جدید';
-  document.getElementById('memberModal').classList.remove('hidden');
+async function deleteMemberUI(memberId) {
+  if (!confirm('آیا از حذف این عضو مطمئن هستید؟')) return;
+  const res = await callAPI('deleteMember', { memberId });
+  alert(res.message);
+  if (res.success) loadMembers();
+}
+async function registerYearlyDebts() {
+  if (!confirm('بدهی سال جاری برای همه اعضا (بر اساس سهم ماهانه × ماه‌های سپری‌شده) ثبت شود؟')) return;
+  const res = await callAPI('registerYearlyDebts', {});
+  alert(res.message);
+  if (res.success) loadConsolidatedReport();
 }
 
 // ====================== صندوق‌ها ======================
@@ -425,29 +385,20 @@ async function loadLoans() {
     </div>`).join('');
   document.getElementById('loansList').innerHTML = html || '<p class="p-4 text-slate-500">عضوی یافت نشد</p>';
 }
-
 async function viewMemberLoans(memberId) {
   const res = await callAPI('getMemberLoans', { memberId });
   if (!res.success) return;
   const text = res.data.map(l => `${l.id}: مانده ${Number(l.remaining).toLocaleString('fa-IR')}`).join('\n') || 'هیچ وامی ندارد';
   alert('وام‌های عضو:\n' + text);
 }
-
 async function showLoanForm() {
   document.getElementById('loanModal').classList.remove('hidden');
   const mRes = await callAPI('getAllMembers', {});
-  if (mRes.success) {
-    membersCache = mRes.data;
-    document.getElementById('lMember').innerHTML = mRes.data.map(m => `<option value="${m.id}">${m.fullName}</option>`).join('');
-  }
+  if (mRes.success) { membersCache = mRes.data; document.getElementById('lMember').innerHTML = mRes.data.map(m => `<option value="${m.id}">${m.fullName}</option>`).join(''); }
   const fRes = await callAPI('getFunds', {});
-  if (fRes.success) {
-    fundsCache = fRes.data;
-    document.getElementById('lFund').innerHTML = fRes.data.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
-  }
+  if (fRes.success) { fundsCache = fRes.data; document.getElementById('lFund').innerHTML = fRes.data.map(f => `<option value="${f.id}">${f.name}</option>`).join(''); }
 }
 function hideLoanForm() { document.getElementById('loanModal').classList.add('hidden'); }
-
 async function issueLoan() {
   const data = {
     memberId: document.getElementById('lMember').value,
@@ -474,30 +425,19 @@ async function loadAssets() {
           <p class="font-medium">${a.itemName}</p>
           <p class="text-xs text-slate-500">هزینه: ${Number(a.totalCost).toLocaleString('fa-IR')} | نوع: ${a.treatment === 'Group_Expense' ? 'هزینه گروه' : 'بدهی عضو'} | استهلاک: ${a.depreciationMonths} ماه</p>
         </div>
-        <div class="text-left">
-          <p class="font-bold">${Number(a.remainingValue).toLocaleString('fa-IR')}</p>
-          <p class="text-xs text-slate-500">ارزش باقیمانده</p>
-        </div>
+        <div class="text-left"><p class="font-bold">${Number(a.remainingValue).toLocaleString('fa-IR')}</p><p class="text-xs text-slate-500">ارزش باقیمانده</p></div>
       </div>
     </div>`).join('');
   document.getElementById('assetsList').innerHTML = html || '<p class="p-4 text-slate-500">دارایی ثبت نشده</p>';
 }
-
 async function showAssetForm() {
   document.getElementById('assetModal').classList.remove('hidden');
   const mRes = await callAPI('getAllMembers', {});
-  if (mRes.success) {
-    membersCache = mRes.data;
-    document.getElementById('aBuyer').innerHTML = mRes.data.map(m => `<option value="${m.id}">${m.fullName}</option>`).join('');
-  }
+  if (mRes.success) { membersCache = mRes.data; document.getElementById('aBuyer').innerHTML = mRes.data.map(m => `<option value="${m.id}">${m.fullName}</option>`).join(''); }
   const fRes = await callAPI('getFunds', {});
-  if (fRes.success) {
-    fundsCache = fRes.data;
-    document.getElementById('aFund').innerHTML = fRes.data.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
-  }
+  if (fRes.success) { fundsCache = fRes.data; document.getElementById('aFund').innerHTML = fRes.data.map(f => `<option value="${f.id}">${f.name}</option>`).join(''); }
 }
 function hideAssetForm() { document.getElementById('assetModal').classList.add('hidden'); }
-
 async function addAsset() {
   const data = {
     itemName: document.getElementById('aName').value.trim(),
@@ -512,7 +452,6 @@ async function addAsset() {
   alert(res.message);
   if (res.success) { hideAssetForm(); loadAssets(); }
 }
-
 async function runDepreciation() {
   const res = await callAPI('calculateDepreciation', {});
   alert(res.message); loadAssets();
@@ -533,7 +472,6 @@ async function loadConsolidatedReport() {
     document.getElementById('drillMember').innerHTML = '<option value="">انتخاب عضو...</option>' + mRes.data.map(m => `<option value="${m.id}">${m.fullName}</option>`).join('');
   }
 }
-
 async function loadDrillDown() {
   const memberId = document.getElementById('drillMember').value;
   if (!memberId) { alert('عضو را انتخاب کنید'); return; }
@@ -554,12 +492,6 @@ async function loadDrillDown() {
 // ====================== داشبورد عضو ======================
 async function loadMemberDashboard() {
   document.getElementById('memberName').textContent = currentUser.fullName;
-  const fRes = await callAPI('getFunds', {});
-  if (fRes.success) {
-    fundsCache = fRes.data;
-    const sel = document.getElementById('hyFund');
-    if (sel) sel.innerHTML = fRes.data.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
-  }
   const res = await callAPI('getMemberDashboard', { memberId: currentUser.id });
   if (!res.success) return;
   const d = res.data;
@@ -584,26 +516,31 @@ async function loadMemberDashboard() {
 }
 
 // ====================== پرداخت ترکیبی ======================
-function initHybridForm() {
+async function initHybridForm() {
   document.getElementById('allocationsList').innerHTML = '';
   allocCounter = 0;
-  addAllocationRow('Contribution');
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('hyDate').value = today;
+  const res = await callAPI('getFundsForMember', { memberId: currentUser.id });
+  if (res.success) fundsCache = res.data;
+  addAllocationRow();
   updateHybridTotal();
 }
-
-function addAllocationRow(defaultType) {
+function addAllocationRow() {
   allocCounter++;
   const id = 'alloc_' + allocCounter;
   const div = document.createElement('div');
   div.id = id;
   div.className = 'border rounded-lg p-3 space-y-2 bg-slate-50';
+  const fundOptions = fundsCache.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
   div.innerHTML = `
     <div class="flex justify-between items-center">
       <span class="text-xs font-medium text-slate-600">تخصیص ${allocCounter}</span>
       <button onclick="removeAllocation('${id}')" class="text-red-600 text-xs">حذف</button>
     </div>
+    <select class="alloc-fund w-full border rounded-lg px-2 py-1.5 text-sm">${fundOptions}</select>
     <select class="alloc-type w-full border rounded-lg px-2 py-1.5 text-sm">
-      <option value="Contribution" ${defaultType === 'Contribution' ? 'selected' : ''}>سهم ماهانه</option>
+      <option value="Contribution">سهم ماهانه</option>
       <option value="Extra">مبلغ اضافی</option>
       <option value="Debt_Settlement">تسویه بدهی</option>
       <option value="Loan_Repayment">بازپرداخت وام</option>
@@ -613,68 +550,69 @@ function addAllocationRow(defaultType) {
   `;
   document.getElementById('allocationsList').appendChild(div);
 }
-
 function removeAllocation(id) {
   const el = document.getElementById(id);
   if (el) el.remove();
   updateHybridTotal();
 }
-
 function updateHybridTotal() {
   let total = 0;
   document.querySelectorAll('.alloc-amount').forEach(i => total += Number(i.value) || 0);
   document.getElementById('hyTotal').textContent = total.toLocaleString('fa-IR');
 }
-
 async function submitHybrid() {
-  const fundId = document.getElementById('hyFund').value;
+  const totalAmount = Number(document.getElementById('hyTotalAmount').value) || 0;
+  const date = document.getElementById('hyDate').value;
   const description = document.getElementById('hyDesc').value;
   const rows = document.querySelectorAll('#allocationsList > div');
   const allocations = [];
-  let total = 0;
+  let sum = 0;
   rows.forEach(r => {
+    const fundId = r.querySelector('.alloc-fund').value;
     const type = r.querySelector('.alloc-type').value;
     const amount = Number(r.querySelector('.alloc-amount').value) || 0;
     const desc = r.querySelector('.alloc-desc').value;
-    if (amount > 0) { allocations.push({ type, amount, description: desc }); total += amount; }
+    if (amount > 0) { allocations.push({ fundId, type, amount, description: desc }); sum += amount; }
   });
   if (allocations.length === 0) { alert('حداقل یک تخصیص با مبلغ معتبر وارد کنید'); return; }
+  if (Math.abs(sum - totalAmount) > 1) { alert('جمع تخصیص‌ها (' + sum.toLocaleString('fa-IR') + ') با مبلغ کل (' + totalAmount.toLocaleString('fa-IR') + ') مطابقت ندارد'); return; }
   const btn = document.getElementById('hySubmitBtn');
   const loading = document.getElementById('hyLoading');
   const msg = document.getElementById('hyMessage');
   btn.disabled = true; loading.classList.remove('hidden');
   const fileInput = document.getElementById('hyReceipt');
+  let receiptUrl = '';
   if (fileInput.files.length > 0) {
     const file = fileInput.files[0];
     const reader = new FileReader();
-    reader.onload = async function(e) {
-      const uploadRes = await callAPI('uploadReceipt', { base64: e.target.result, fileName: file.name, memberId: currentUser.id });
-      if (uploadRes.success) sendHybrid(fundId, description, allocations, total, uploadRes.url);
-      else { btn.disabled = false; loading.classList.add('hidden'); msg.textContent = uploadRes.message; msg.classList.remove('hidden'); msg.classList.add('text-red-600'); }
-    };
-    reader.readAsDataURL(file);
-  } else {
-    sendHybrid(fundId, description, allocations, total, '');
+    const base64 = await new Promise(resolve => { reader.onload = e => resolve(e.target.result); reader.readAsDataURL(file); });
+    const uploadRes = await callAPI('uploadReceipt', { base64, fileName: file.name, memberId: currentUser.id });
+    if (!uploadRes.success) {
+      btn.disabled = false; loading.classList.add('hidden');
+      msg.textContent = uploadRes.message; msg.classList.remove('hidden'); msg.classList.add('text-red-600');
+      return;
+    }
+    receiptUrl = uploadRes.url;
   }
+  await sendHybrid(date, description, allocations, totalAmount, receiptUrl);
 }
-
-async function sendHybrid(fundId, description, allocations, total, receiptUrl) {
+async function sendHybrid(date, description, allocations, totalAmount, receiptUrl) {
   const btn = document.getElementById('hySubmitBtn');
   const loading = document.getElementById('hyLoading');
   const msg = document.getElementById('hyMessage');
-  const payload = { memberId: currentUser.id, fundId, description, allocations, totalAmount: total, receiptUrl };
+  const payload = { memberId: currentUser.id, date, description, allocations, totalAmount, receiptUrl };
   if (navigator.onLine) {
     const res = await callAPI('submitHybridPayment', payload);
     btn.disabled = false; loading.classList.add('hidden');
     msg.textContent = res.message; msg.classList.remove('hidden');
     msg.classList.toggle('text-green-600', res.success);
     msg.classList.toggle('text-red-600', !res.success);
-    if (res.success) setTimeout(() => { initHybridForm(); document.getElementById('hyDesc').value = ''; document.getElementById('hyReceipt').value = ''; loadMemberDashboard(); }, 1200);
+    if (res.success) setTimeout(() => { initHybridForm(); document.getElementById('hyDesc').value = ''; document.getElementById('hyReceipt').value = ''; document.getElementById('hyTotalAmount').value = ''; loadMemberDashboard(); }, 1200);
   } else {
     await enqueueSync('submitHybridPayment', payload, Date.now());
     btn.disabled = false; loading.classList.add('hidden');
     msg.textContent = '⏳ آفلاین - در صف همگام‌سازی قرار گرفت'; msg.classList.remove('hidden'); msg.classList.add('text-amber-600');
-    setTimeout(() => { initHybridForm(); document.getElementById('hyDesc').value = ''; document.getElementById('hyReceipt').value = ''; }, 1500);
+    setTimeout(() => { initHybridForm(); document.getElementById('hyDesc').value = ''; document.getElementById('hyReceipt').value = ''; document.getElementById('hyTotalAmount').value = ''; }, 1500);
   }
 }
 
@@ -714,6 +652,5 @@ window.onload = async function() {
     if (currentUser.role === 'Admin') { showPage('adminPage'); loadAdminDashboard(); }
     else { showPage('memberPage'); loadMemberDashboard(); }
   }
-  // تلاش برای همگام‌سازی صف در شروع
   if (navigator.onLine) processSyncQueue();
 };
